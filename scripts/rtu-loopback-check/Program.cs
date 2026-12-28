@@ -13,9 +13,16 @@ void Check(bool ok, string name)
     checks++;
 }
 
+var custom = Environment.GetEnvironmentVariable("RTU_LOOPBACK_CUSTOM") == "1";
 using var client = new ModbusRtuPlcClient(new ModbusRtuPlcClientOptions
 {
-    PortName = args[0], TimeoutMilliseconds = 700
+    PortName = args[0], TimeoutMilliseconds = 700,
+    UnitId = (byte)(custom ? 17 : 1),
+    RecipeRegisterBase = (ushort)(custom ? 4000 : 0),
+    AlarmRegisterBase = (ushort)(custom ? 4200 : 100),
+    DataBlockRegisterBase = (ushort)(custom ? 5000 : 200),
+    DataBlockRegisterStride = (ushort)(custom ? 40 : 100),
+    CoilBase = (ushort)(custom ? 6000 : 1000)
 });
 var states = new List<DeviceDriverState>();
 client.OnStateChanged += states.Add;
@@ -27,6 +34,11 @@ Check(client.ReadBlock(1, 0, 16).SequenceEqual(recipe), "DB1 round trip");
 Check(client.ReadBlock(2, 0, 8).SequenceEqual(Enumerable.Range(0, 8).Select(i => (ushort)(0x2200 + i))), "DB2 seeded alarms");
 client.WriteBlock(3, 0, new ushort[] { 0x1234, 0xABCD });
 Check(client.ReadBlock(3, 0, 2).SequenceEqual(new ushort[] { 0x1234, 0xABCD }), "DB3 mapping");
+if (custom)
+{
+    client.WriteBlock(4, 3, new ushort[] { 0x5678, 0x9ABC });
+    Check(client.ReadBlock(4, 3, 2).SequenceEqual(new ushort[] { 0x5678, 0x9ABC }), "custom DB4 stride and offset");
+}
 client.WriteBit(10, 0, true);
 client.WriteBit(10, 4, true);
 Check(client.ReadBit(10, 0) && client.ReadBit(10, 4), "M10 bits set");

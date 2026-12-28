@@ -198,7 +198,9 @@ explicit interpreter fails, and the normal full run only appends the check when
 
 `scripts/rtu-loopback-check/` separately exercises the unmodified RTU adapter over a Linux
 PTY with a Python software slave. It checks DB1/DB2/DB3, M10 coils, reconnect and invalid
-bit offsets, request CRCs and independent slave memory. See its README for commands and
+bit offsets, request CRCs and independent slave memory. The optional --custom run
+uses unit 17, recipe/alarm/data bases 4000/4200/5000, data stride 40 and coil
+base 6000; it checks DB4 offset 3 as well as the default paths. See its README for commands and
 limitations. This is not a physical RS-485 or Windows COM validation and is not run by push / pull-request
 CI; an opt-in Linux job (`rtu-loopback` in the Build workflow) can be started manually with
 **Run workflow** and `run_rtu_loopback=true` (skipped on normal builds).

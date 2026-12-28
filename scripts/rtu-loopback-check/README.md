@@ -25,6 +25,15 @@ the real serial-port and NModbus RTU paths with synthetic data. A PTY does not
 verify UART timing, electrical RS-485, real PLC acknowledgement logic, Windows
 COM drivers, or physical hardware. The check is not part of the default suite.
 
+## Custom address and unit check
+
+Run the same executable with `python3 scripts/rtu-loopback-check/run.py /tmp/rtu-loopback-publish --custom`.
+This opt-in case uses unit 17, recipe base 4000, alarm base 4200, data-block
+base 5000 with stride 40, and coil base 6000. The slave rejects other unit IDs
+and checks its own register and coil memory. The client also round-trips DB4
+at offset 3 to exercise the stride. The default check remains unchanged.
+This tests software address mapping over a PTY, not a physical RS-485 device.
+
 ## Optional GitHub Actions run
 
 In the Build workflow, select **Run workflow** and enable
