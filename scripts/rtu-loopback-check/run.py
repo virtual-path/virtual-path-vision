@@ -21,7 +21,7 @@ def crc16(data):
 
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--custom") or not sys.platform.startswith("linux"):
-        raise SystemExit("Usage: python3 run.py /absolute/path/to/publish-directory (Linux)")
+        raise SystemExit("Usage: python3 run.py /absolute/path/to/publish-directory [--custom] (Linux)")
     with tempfile.TemporaryDirectory(prefix="rtu-loopback-") as temp:
         stage = os.path.join(temp, "app")
         shutil.copytree(sys.argv[1], stage)

@@ -65,8 +65,9 @@ recipe controller does not depend on a vendor SDK.
   `DataBlockRegisterBase`/`DataBlockRegisterStride`, `CoilBase`) through `ModbusPlcMapping`. The
   card exposes COM port, baud rate, unit ID and parity (data bits 8 / stop bits 1 defaults); the
   base addresses remain code-level options. An optional Linux PTY check exercises the actual
-  serial adapter against a synthetic RTU slave, including CRC and independent memory checks.
-  Physical PLCs, RS-485 timing and Windows COM drivers remain unverified.
+  serial adapter against a synthetic RTU slave, including CRC and independent memory checks;
+  its `--custom` mode validates unit 17 with bases 4000/4200/5000, stride 40 and coil base 6000
+  plus DB4 at offset 3. Physical PLCs, RS-485 timing and Windows COM drivers remain unverified.
 - `ModbusTcpPlcClient` — NModbus TCP adapter implementing the same `IPlcClient` contract
   (`Industrial/Plc/ModbusTcpPlcClient.cs`, options `Ip`, `Port`, `UnitId`, `TimeoutMilliseconds`,
   register/coil bases). Connect and every request are bounded by `TimeoutMilliseconds`, reads/writes
@@ -194,7 +195,10 @@ reachable through the headless test entry point (`--only s7`): Python is taken f
 `S7_LOOPBACK_PYTHON` -> `.venv-s7-check` -> auto-detected `python` / `py -3` (Windows) or
 `python3` / `python`; missing Python or python-snap7 prints `S7 SKIP` and exits 0, an invalid
 explicit interpreter fails, and the normal full run only appends the check when
-`RUN_S7_LOOPBACK=1` (943 assertions unchanged).
+`RUN_S7_LOOPBACK=1` (943 assertions unchanged). An opt-in Linux job (`s7-loopback` in the
+Build workflow) runs the same loopback against pinned `python-snap7==3.9.1` and a published
+self-contained harness when started manually with **Run workflow** and `run_s7_loopback=true`
+(skipped on push / pull-request builds).
 
 `scripts/rtu-loopback-check/` separately exercises the unmodified RTU adapter over a Linux
 PTY with a Python software slave. It checks DB1/DB2/DB3, M10 coils, reconnect and invalid
@@ -203,7 +207,8 @@ uses unit 17, recipe/alarm/data bases 4000/4200/5000, data stride 40 and coil
 base 6000; it checks DB4 offset 3 as well as the default paths. See its README for commands and
 limitations. This is not a physical RS-485 or Windows COM validation and is not run by push / pull-request
 CI; an opt-in Linux job (`rtu-loopback` in the Build workflow) can be started manually with
-**Run workflow** and `run_rtu_loopback=true` (skipped on normal builds).
+**Run workflow** and `run_rtu_loopback=true` and runs both the default and `--custom` checks
+(skipped on normal builds).
 
 Run:
 
@@ -217,6 +222,8 @@ Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter (CPU
 Modbus RTU adapter + Modbus TCP adapter (`ModbusTcpPlcClient`, loopback-verified) + Modbus TCP
 32-bit/batch helpers + OPC UA client security/batch/subscription APIs + Industrial-page card +
 localization + tests done (943 total assertions); S7 software loopback via python-snap7 is
-available as an optional script and `--only s7` runner entry point, while real PLC / PLCSIM
-Advanced hardware, physical Modbus RTU / Windows COM, live secure OPC UA server, OPC UA Server and other
-vendor PLC protocols are not yet implemented/validated.**
+available as an optional script, `--only s7` runner entry point and opt-in Linux CI job, and
+Modbus RTU software loopback (default + custom bases/unit ID) is available as an optional Linux
+PTY script and opt-in Linux CI job, while real PLC / PLCSIM Advanced hardware, physical Modbus
+RTU / Windows COM, live secure OPC UA server, OPC UA Server and other vendor PLC protocols are
+not yet implemented/validated.**
