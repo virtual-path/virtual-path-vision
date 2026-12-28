@@ -2,12 +2,22 @@
 import json
 import socket
 import subprocess
+import sys
 from pathlib import Path
 
 from snap7.server import Server
 from snap7.type import SrvArea
 
 HERE = Path(__file__).resolve().parent
+if len(sys.argv) > 2:
+    raise SystemExit("Usage: run.py [published-harness-executable]")
+if len(sys.argv) == 2:
+    executable = Path(sys.argv[1]).resolve(strict=True)
+    if not executable.is_file():
+        raise SystemExit("Published harness must be a file.")
+    command = [str(executable)]
+else:
+    command = ["dotnet", "run", "--project", str(HERE / "S7LoopbackCheck.csproj"), "--no-restore", "--"]
 server = Server(log=False, max_clients=1)
 server.host = "127.0.0.1"
 db1 = bytearray(32)
@@ -23,7 +33,7 @@ with socket.socket() as reservation:
 server.start(tcp_port=port)
 try:
     subprocess.run(
-        ["dotnet", "run", "--project", str(HERE / "S7LoopbackCheck.csproj"), "--no-restore", "--", str(port)],
+        [*command, str(port)],
         check=True, timeout=30,
     )
     expected = b"".join((0x1200 + i).to_bytes(2, "big") for i in range(16))

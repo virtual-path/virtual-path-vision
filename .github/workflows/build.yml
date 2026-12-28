@@ -7,6 +7,11 @@ on:
     branches: [ master, main ]
   workflow_dispatch:
     inputs:
+      run_s7_loopback:
+        description: Run the Linux-only synthetic S7 loopback check
+        type: boolean
+        required: false
+        default: false
       run_rtu_loopback:
         description: Run the Linux-only synthetic Modbus RTU loopback check
         type: boolean
@@ -14,6 +19,35 @@ on:
         default: false
 
 jobs:
+  s7-loopback:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_s7_loopback == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned simulator dependency
+        run: python -m pip install -r scripts/s7-loopback-check/requirements.txt
+
+      - name: Publish isolated S7 harness
+        run: dotnet publish scripts/s7-loopback-check/S7LoopbackCheck.csproj -c Release -r linux-x64 --self-contained true -o "$RUNNER_TEMP/s7-loopback-publish"
+
+      - name: Verify synthetic S7 loopback
+        run: python scripts/s7-loopback-check/run.py "$RUNNER_TEMP/s7-loopback-publish/S7LoopbackCheck"
+
   build:
     runs-on: windows-latest
 

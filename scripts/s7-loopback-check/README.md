@@ -38,3 +38,16 @@ explicit executable fails the check. The normal test run does not start the
 simulator unless `RUN_S7_LOOPBACK=1` is set. CI can install the pinned
 requirements, build the S7 project as above and opt in with that variable or
 `--only s7`. No physical PLC address is accepted.
+
+## Optional Linux CI
+
+In **Build → Run workflow**, select `run_s7_loopback` to publish the isolated
+Linux harness and run it against the pinned Python simulator. The job is
+skipped for pushes and pull requests and needs only read access to contents.
+It uses synthetic data on an ephemeral loopback port, without secrets or PLC
+network access. To run the same published executable locally on Linux:
+
+```sh
+dotnet publish scripts/s7-loopback-check/S7LoopbackCheck.csproj -c Release -r linux-x64 --self-contained true -o /tmp/s7-loopback-publish
+python3 scripts/s7-loopback-check/run.py /tmp/s7-loopback-publish/S7LoopbackCheck
+```
